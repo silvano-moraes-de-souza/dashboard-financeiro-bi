@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Financial BI Dashboard" width="100%">
+  <img src="docs/banner.svg" alt="Dashboard Financeiro BI" width="100%">
 </p>
 
 <p align="center">
@@ -10,33 +10,33 @@
   <img src="https://img.shields.io/badge/JavaScript-SPA-f7df1e?logo=javascript&logoColor=black" alt="JavaScript">
 </p>
 
-> The finance team closed every month by exporting ERP reports into spreadsheets and reconciling two companies by hand. This project replaced that with an ETL pipeline, SQL analytics running inside PostgreSQL, and a dashboard the directors open in the browser.
+> O time financeiro fechava cada mês exportando relatórios do ERP para planilhas e conciliando duas empresas à mão. Este projeto substituiu isso por um pipeline de ETL, análises em SQL rodando dentro do PostgreSQL e um dashboard que a diretoria abre no navegador.
 
 <table>
 <tr>
-<td align="center"><b>~60%</b><br/>less time to close the month</td>
-<td align="center"><b>~80%</b><br/>of recurring reports automated</td>
-<td align="center"><b>2</b><br/>companies consolidated in one view</td>
-<td align="center"><b>~7,900</b><br/>lines of Python, SQL and JS</td>
+<td align="center"><b>~60%</b><br/>menos tempo para fechar o mês</td>
+<td align="center"><b>~80%</b><br/>dos relatórios recorrentes automatizados</td>
+<td align="center"><b>2</b><br/>empresas consolidadas em uma visão</td>
+<td align="center"><b>~7.900</b><br/>linhas de Python, SQL e JS</td>
 </tr>
 </table>
 
-<sub>The first two figures were measured in the company's production deployment, comparing the monthly close before and after. This repository is the study version: credentials and real data were removed, and the screenshots below run on synthetic demo data.</sub>
+<sub>Os dois primeiros números foram medidos na implantação em produção da empresa, comparando o fechamento mensal antes e depois. Este repositório é a versão de estudo: credenciais e dados reais foram removidos, e as telas abaixo rodam com dados sintéticos de demonstração.</sub>
 
-![Finance dashboard running on demo data](docs/screenshot-finance.png)
+![Dashboard financeiro rodando com dados de demonstração](docs/screenshot-finance.png)
 
 <details>
-<summary>Sales dashboard</summary>
+<summary>Dashboard de vendas</summary>
 
-![Sales dashboard running on demo data](docs/screenshot-sales.png)
+![Dashboard de vendas rodando com dados de demonstração](docs/screenshot-sales.png)
 
 </details>
 
-## The problem
+## O problema
 
-A manufacturer of cosmetics and cleaning products runs two companies on the same ERP (Tiny ERP). Every month, sales and invoices were exported from both, cleaned in spreadsheets and cross-checked by hand. Reports disagreed with each other, and the directors saw consolidated numbers days after the month ended.
+Uma fabricante de cosméticos e produtos de limpeza opera duas empresas no mesmo ERP (Tiny ERP). Todo mês, vendas e notas eram exportadas das duas, tratadas em planilha e conferidas à mão. Os relatórios divergiam entre si, e a diretoria via os números consolidados dias depois do fim do mês.
 
-## The solution
+## A solução
 
 ```mermaid
 flowchart LR
@@ -50,71 +50,71 @@ flowchart LR
     API --> UI[Dashboard SPA<br/>Finance · Sales · Map · Admin]
 ```
 
-The ETL pulls month by month per company and checks whether a month is already loaded before fetching it again, so a rerun after a failure picks up where it stopped. Data lands in SQLite first, which keeps the pipeline working offline and gives a staging copy to validate. It is then upserted into PostgreSQL on Supabase.
+O ETL puxa mês a mês por empresa e verifica se um mês já foi carregado antes de buscar de novo, então uma reexecução depois de uma falha continua de onde parou. Os dados chegam primeiro ao SQLite, o que mantém o pipeline funcionando offline e dá uma cópia de staging para validar. Depois são sincronizados para o PostgreSQL no Supabase.
 
-The heavy lifting happens in the database. Three RPC functions (`get_dashboard_completo`, `get_vendas_uf`, `get_vendas_volume`) take up to a dozen optional filters (company, period, product, customer, state, category, weekday) and return ready-to-plot JSON, so the browser never downloads raw rows.
+O trabalho pesado acontece no banco. Três funções RPC (`get_dashboard_completo`, `get_vendas_uf`, `get_vendas_volume`) recebem até uma dúzia de filtros opcionais (empresa, período, produto, cliente, estado, categoria, dia da semana) e devolvem JSON pronto para o gráfico, então o navegador nunca baixa linhas brutas.
 
-## Technical highlights
+## Destaques técnicos
 
-| Area | What was done |
+| Área | O que foi feito |
 |---|---|
-| Resilient extraction | `safe_request` retries timeouts and connection errors with growing waits, and backs off for 60 s on rate limits. Month-level idempotency check before every load. |
-| Normalization | Dates in multiple ERP formats, CPF/CNPJ to person type (individual or company), box-to-unit conversion, product categories and naming mapped across both companies. |
-| SQL analytics | Consolidated multi-company view plus RPC functions that aggregate, rank customers and filter inside Postgres. |
-| Database security | Views switched from `SECURITY DEFINER` to `security_invoker`, Row Level Security on 6 tables with per-table policies, all privileges revoked from the `anon` role (`sql/security_emergency_fix.sql`). |
-| API security | Content Security Policy, `X-Frame-Options: DENY` and a CORS allow-list on every response. |
-| Frontend | Plain JavaScript SPA with its own router, login, and Finance, Sales, Map (sales by state) and Admin pages. |
+| Extração resiliente | `safe_request` repete timeouts e erros de conexão com esperas crescentes, e recua 60 s em rate limit. Checagem de idempotência por mês antes de cada carga. |
+| Normalização | Datas em vários formatos do ERP, CPF/CNPJ para tipo de pessoa (física ou jurídica), conversão de caixa para unidade, categorias e nomes de produtos mapeados entre as duas empresas. |
+| Análises em SQL | Visão consolidada multiempresa mais funções RPC que agregam, ranqueiam clientes e filtram dentro do Postgres. |
+| Segurança no banco | Views trocadas de `SECURITY DEFINER` para `security_invoker`, Row Level Security em 6 tabelas com políticas por tabela, todos os privilégios revogados do papel `anon` (`sql/security_emergency_fix.sql`). |
+| Segurança na API | Content Security Policy, `X-Frame-Options: DENY` e uma allow-list de CORS em toda resposta. |
+| Frontend | SPA em JavaScript puro com roteador próprio, login e páginas de Financeiro, Vendas, Mapa (vendas por estado) e Admin. |
 
-## Run it
+## Como rodar
 
-With synthetic demo data, no ERP needed:
+Com dados sintéticos de demonstração, sem precisar do ERP:
 
 ```bash
 pip install -r requirements.txt
-python scripts/db/seed_demo.py          # 2 companies, 24 months, ~6.5k sale lines
-python api/server.py                    # http://localhost:5000, any email logs in (demo auth)
+python scripts/db/seed_demo.py          # 2 empresas, 24 meses, ~6,5 mil linhas de venda
+python api/server.py                    # http://localhost:5000, qualquer e-mail entra (auth de demo)
 ```
 
-Against the ERP:
+Contra o ERP:
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env                    # database path and ERP tokens
+cp .env.example .env                    # caminho do banco e tokens do ERP
 python scripts/db/init_sqlite_schema.py
-python scripts/etl/coleta_tiny.py       # load from the ERP
-python api/server.py                    # API + dashboard at http://localhost:5000
+python scripts/etl/coleta_tiny.py       # carga a partir do ERP
+python api/server.py                    # API + dashboard em http://localhost:5000
 ```
 
-## Project structure
+## Estrutura do projeto
 
 ```
-api/          Flask API: /api/dados, /api/vendas, /api/mapa, /api/status
-frontend/     SPA: router, auth, Finance, Sales and Admin pages
-scripts/etl/  ERP extraction and sync to Supabase
-scripts/db/   SQLite schema, refresh jobs and demo data seed
-sql/          Migrations, RPC functions and the security hardening script
+api/          API Flask: /api/dados, /api/vendas, /api/mapa, /api/status
+frontend/     SPA: roteador, auth, páginas de Financeiro, Vendas e Admin
+scripts/etl/  extração do ERP e sincronização para o Supabase
+scripts/db/   esquema SQLite, jobs de atualização e seed de dados de demonstração
+sql/          migrations, funções RPC e o script de hardening de segurança
 ```
 
-## Engineering decisions
+## Decisões de engenharia
 
-| Decision | Why |
+| Decisão | Motivo |
 |---|---|
-| SQLite staging before Postgres | The ERP API is slow and rate limited. A local copy means a failed sync to the cloud never forces a new extraction, and data can be checked before it is published. |
-| Aggregate in SQL, not in Python or the browser | The dashboard sends filters and receives a few hundred numbers instead of tens of thousands of rows. |
-| Row Level Security plus revoking `anon` | Supabase exposes tables through a public API. Without RLS, anyone with the project URL and anon key could read sales data. The hardening script closes that. |
-| Plain JavaScript frontend | Few screens and no build step, which made deployment on the company server simple. |
+| Staging em SQLite antes do Postgres | A API do ERP é lenta e tem rate limit. Uma cópia local faz com que uma falha na sincronização com a nuvem nunca obrigue uma nova extração, e os dados podem ser conferidos antes de publicados. |
+| Agregar em SQL, não no Python nem no navegador | O dashboard envia filtros e recebe algumas centenas de números em vez de dezenas de milhares de linhas. |
+| Row Level Security mais revogação do `anon` | O Supabase expõe as tabelas por uma API pública. Sem RLS, qualquer um com a URL do projeto e a anon key leria os dados de vendas. O script de hardening fecha isso. |
+| Frontend em JavaScript puro | Poucas telas e nenhum build step, o que simplificou o deploy no servidor da empresa. |
 
-## Production version
+## Versão de produção
 
-The version running at the company went further than this repository: incremental ETL, PostgreSQL 16 with materialized views, Flask behind Nginx with SSL, all in Docker on a VPS I administer.
+A versão rodando na empresa foi além deste repositório: ETL incremental, PostgreSQL 16 com materialized views, Flask atrás de Nginx com SSL, tudo em Docker num VPS que eu administro.
 
-## Limitations
+## Limitações
 
-- No automated tests in this study version.
-- Nothing in this repository schedules the ETL or alerts on failures; it is run by hand or by an external scheduler.
-- Two versions of the RPC functions coexist in `sql/`; `rpc_functions_v2.sql` is the current one.
+- Sem testes automatizados nesta versão de estudo.
+- Nada neste repositório agenda o ETL ou alerta falhas; ele é executado à mão ou por um agendador externo.
+- Duas versões das funções RPC coexistem em `sql/`; `rpc_functions_v2.sql` é a atual.
 
-## Author
+## Autor
 
-**Silvano Moraes de Souza**, Software Engineer · Python, APIs, automation and data in production
-[LinkedIn](https://www.linkedin.com/in/silvano-moraes-de-souza) · [Portfolio](https://silvanomsouza.vercel.app/) · [GitHub](https://github.com/silvano-moraes-de-souza)
+**Silvano Moraes de Souza**, Engenheiro de Software · Python, APIs, automação e dados em produção
+[LinkedIn](https://www.linkedin.com/in/silvano-moraes-de-souza) · [Portfólio](https://silvanomsouza.vercel.app/) · [GitHub](https://github.com/silvano-moraes-de-souza)
